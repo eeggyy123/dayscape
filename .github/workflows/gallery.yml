@@ -1,0 +1,52 @@
+name: Publish DAYSCAPE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # UTC times. Two checks after each morning and afternoon wallpaper refresh.
+    - cron: "07 2,4,10,12 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-gallery
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.build.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Validate public files and render deep links
+        id: build
+        run: node publish.mjs
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.build.outputs.changed == 'true'
+        with:
+          path: _site
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish the verified site
+        id: deploy
+        uses: actions/deploy-pages@v4
