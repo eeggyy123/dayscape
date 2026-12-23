@@ -5,6 +5,7 @@ import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import assert from "node:assert/strict";
+import { firstView } from "./first-view.mjs";
 
 const origin = "https://dayscape-gallery.vercel.app";
 const base = "/dayscape/";
@@ -92,18 +93,19 @@ function image(file) {
 }
 const page = hints => m.entry.replace("</head>", hints.join("\n") + "\n</head>");
 const latest = m.release.latest;
-await save("index.html", page([
+const homepage = page([
   ...links,
   image("images/texture/" + latest + ".webp"),
   image("assets/globe-" + latest + "-0.webp"),
   image("assets/earth.webp"),
-]));
+]);
+await save("index.html", await firstView(dir, homepage, base, latest, true));
 for (const route of ["archive", "favorites", "account"]) {
   await save(route + "/index.html", m.entry);
 }
 for (const date of m.dates) {
   const path = "wallpaper/zh-CN/" + date + "/";
-  const html = page([image("images/large/" + date + ".webp")]);
+  const html = await firstView(dir, page([image("images/large/" + date + ".webp")]), base, date);
   await save(path + "index.html", html);
   await save(path + "immersive/index.html", html);
 }
