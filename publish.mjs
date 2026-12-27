@@ -85,21 +85,19 @@ await Promise.all(Array.from({length: 6}, async () => {
   }
 }));
 
-const links = Object.keys(m.files).filter(file => /^assets\/(three|GalleryScene)-.*\.js$/.test(file))
-  .map(file => '<link rel="modulepreload" crossorigin href="' + base + file + '">');
 function image(file) {
   assert(m.files[file], "Missing preload " + file);
   return '<link rel="preload" as="image" href="' + base + file + '">';
 }
 const page = hints => m.entry.replace("</head>", hints.join("\n") + "\n</head>");
-const latest = m.release.latest;
+// The curated cover stays on screen until a visitor selects another scene.
+// Fall back to the latest photo for older manifests.
+const cover = m.entry.match(/name="dayscape-cover" content="(\d{4}-\d\d-\d\d)"/)?.[1] ?? m.release.latest;
+assert(m.dates.includes(cover), "Unknown gallery cover");
 const homepage = page([
-  ...links,
-  image("images/texture/" + latest + ".webp"),
-  image("assets/globe-" + latest + "-0.webp"),
-  image("assets/earth.webp"),
+  image("images/texture/" + cover + ".webp"),
 ]);
-await save("index.html", await firstView(dir, homepage, base, latest, true));
+await save("index.html", await firstView(dir, homepage, base, cover, true));
 for (const route of ["archive", "favorites", "account"]) {
   await save(route + "/index.html", m.entry);
 }

@@ -32,8 +32,8 @@ export async function firstView(directory, html, base, date, home = false) {
       if (!/<\/style/i.test(rules))
         html = html.replace(link[0], () => "<style>" + rules + "</style>");
     }
-    // A date link opens a different photograph. Avoid a flash of today's date.
-    html = html.replace("</head>", `<script>if(new URLSearchParams(location.search).has("date"))document.documentElement.classList.add("date-link")</script><style>.date-link .first-landscape{display:none}</style></head>`);
+    // Deep links open a different photograph or a different room.
+    html = html.replace("</head>", `<script>if(["date","view","show","scene"].some(k=>new URLSearchParams(location.search).has(k))||location.hash==="#screenings")document.documentElement.classList.add("date-link")</script><style>.date-link .first-landscape{display:none}</style></head>`);
   }
   return html.replace("</head>", css + "</head>")
     .replace('<div id="root"></div>', () => '<div id="root">' + markup + '</div>');
